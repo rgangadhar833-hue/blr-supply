@@ -77,6 +77,21 @@
   if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && !standalone && !hidden('iosX')) setTimeout(function () { ios.style.display = 'flex'; }, 2500);
   document.getElementById('iosX').onclick = function () { hide('iosX', ios); };
 
+  // Keeps the login (vendor code / PIN / admin password) for the app inside, which phones may not let it keep itself.
+  // Only answers the Google Apps Script app page, and only for these few keys.
+  var KEYS = { apin: 1, vpin: 1, vcode: 1, installX: 1 };
+  addEventListener('message', function (e) {
+    var host = ''; try { host = new URL(e.origin).hostname; } catch (x) {}
+    if (!/\.googleusercontent\.com$/.test(host)) return;
+    var d = e.data || {}; if (!d.blr || !KEYS[d.k]) return;
+    var key = 'blr:' + d.k;
+    try {
+      if (d.blr === 'set') localStorage.setItem(key, String(d.v));
+      else if (d.blr === 'del') localStorage.removeItem(key);
+      else if (d.blr === 'get') e.source.postMessage({ blr: 'got', id: d.id, v: localStorage.getItem(key) }, e.origin);
+    } catch (x) {}
+  });
+
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
